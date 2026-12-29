@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>封印解除 · 2027 奇愿库洛牌 | AI 手势抽卡</title>
+  <meta name="description" content="挥动百变小樱鸟头封印之杖隔空选牌、敲牌解封！10张具象反差奇愿库洛牌 + 粉金隐藏小樱牌，支持电脑摄像头手势 & 手机触屏抽卡存图。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="封印解除 · 2027 奇愿库洛牌 | AI 手势抽卡" />
+  <meta property="og:description" content="挥动封印之杖敲开你的2027奇愿库洛牌：体重变存款、下班老板失忆、奶茶热量清零…还藏着一张粉金隐藏小樱牌🌸" />
+  <meta property="og:image" content="https://clow-wish-cards.vercel.app/assets/og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="封印解除 · 2027 奇愿库洛牌 | AI 手势抽卡" />
+  <meta name="twitter:description" content="挥动百变小樱封印之杖敲牌解封！电脑支持隔空手势，手机直接点也能玩，快来看看你抽到了哪张奇愿库洛牌🌸" />
+  <meta name="twitter:image" content="https://clow-wish-cards.vercel.app/assets/og-cover.png" />
+  <link rel="stylesheet" href="./style.css" />
+  <!-- Google MediaPipe Hands (100% local offline vendor bundle — zero CDN lag) -->
+  <script src="./vendor/mediapipe/hands/hands.js"></script>
+</head>
+<body class="theme-clow">
+  <div id="viewport-shell" class="aspect-full">
+    <div id="stage-frame">
+      <!-- Layer 1: Deep starry sky, shooting stars & rotating Clow magic circle -->
+      <canvas id="bg-canvas"></canvas>
+
+      <!-- Layer 2: 3D Clow Card stage -->
+      <div id="card-stage" aria-label="库洛牌舞台"></div>
+
+      <!-- Layer 3: Sealing Wand / Star Wand cursor, sakura petals, stardust & reveal burst -->
+      <canvas id="fx-canvas"></canvas>
+
+      <!-- Magic Covenant Quote + Save Poster + Share to X pill -->
+      <div id="quote-bar" aria-live="polite">
+        <span id="quote-tag">封印解除</span>
+        <span id="quote-text"></span>
+        <div class="quote-actions">
+          <button id="btn-save-card" class="quote-save-btn" title="保存这张专属库洛牌高清海报">⬇ 存图</button>
+          <button id="btn-share-x" class="quote-share-btn" title="一键发到 X (Twitter) 晒出这张库洛牌">𝕏 晒卡</button>
+        </div>
+      </div>
+
+      <!-- Bottom-left collected mini-card tray -->
+      <div id="tray" aria-label="已封印的库洛牌"></div>
+
+      <!-- Bottom-right 21-point wireframe hand skeleton monitor -->
+      <div id="hand-pip" title="手势识别状态窗（悬停可切换镜头底图调试）">
+        <canvas id="hand-canvas" width="260" height="162"></canvas>
+        <span id="gesture-badge"></span>
+        <button id="btn-pip-preview" class="pip-toggle" title="切换半透明摄像头底图（方便确认手在镜头内）">👁</button>
+      </div>
+
+      <!-- Hidden raw webcam video feed (processed 100% locally) -->
+      <video id="webcam-video" playsinline muted style="display:none;"></video>
+
+      <!-- Subtle auto-hiding top-right control dock (press H to hide completely for recording) -->
+      <div id="hud-zone">
+        <div id="hud-dock">
+          <button id="btn-camera" class="hud-btn" title="开启或关闭本地摄像头手势识别">
+            <span class="dot" id="cam-dot"></span>摄像头手势
+          </button>
+          <button id="btn-demo" class="hud-btn" title="一键自动演示爆款5连抽+隐藏小樱牌 (快捷键 D)">
+            ✨ 自动演示
+          </button>
+          <button id="btn-wand" class="hud-btn active" title="切换光标：封印之杖(鸟头) / 星之杖 / 星尘光团 (快捷键 W)">
+            🪄 封印之杖
+          </button>
+          <button id="btn-bgm" class="hud-btn" title="默认关闭背景乐；点击可开关《Catch You Catch Me》主题曲 (快捷键 M)">
+            🔇 音乐关
+          </button>
+          <label id="btn-import-bgm" class="hud-btn" title="更换其他本地音频或视频当 BGM">
+            💿 换音乐
+            <input type="file" id="upload-bgm" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.ogg,.flac,.mp4" hidden />
+          </label>
+          <button id="btn-shuffle" class="hud-btn" title="召唤魔法阵洗牌 / 重置 (快捷键 Space)">
+            🔯 魔法阵洗牌
+          </button>
+          <button id="btn-aspect" class="hud-btn" title="切换画幅：全屏 / 3:2横屏 / 9:16竖屏">
+            📐 全屏
+          </button>
+          <button id="btn-customize" class="hud-btn" title="自定义库洛牌文案与插画">
+            🎨 换卡面
+          </button>
+          <button id="btn-clean" class="hud-btn" title="纯净录屏模式，按 H 恢复菜单">
+            👁️ 隐藏
+          </button>
+        </div>
+      </div>
+
+      <!-- Floating whisper guide -->
+      <div id="gesture-guide">
+        <span>🪄 移动手：挥动封印之杖选牌</span>
+        <span class="sep">·</span>
+        <span>🖐️ 五指张开：解除封印翻牌</span>
+        <span class="sep">·</span>
+        <span>✊ 握拳 / 🌀 画圈：收卡 & 魔法阵洗牌</span>
+      </div>
+
+      <!-- Entrance modal -->
+      <div id="start-overlay">
+        <div class="start-card">
+          <div class="start-emblem">✦ CLOW CARD · 2027 奇愿封印 ✦</div>
+          <h1>封印之杖 × 奇愿库洛牌</h1>
+          <p class="start-sub">挥动封印之杖隔空选牌 · 五指张开解除封印 · 内含粉金隐藏小樱牌</p>
+          <div class="start-actions">
+            <button id="start-camera-btn" class="primary-btn">📷 开启摄像头手势抽牌</button>
+            <button id="start-demo-btn" class="secondary-btn">✨ 先看爆款自动演示（含隐藏小樱牌）</button>
+            <button id="start-mouse-btn" class="ghost-btn">🪄 用鼠标挥动封印之杖体验</button>
+          </div>
+          <p class="start-note">100% 本地离线 MediaPipe 手势识别 · 推荐在 Chrome / Safari 打开体验真实手势 · 按 H 纯净录屏</p>
+        </div>
+      </div>
+
+      <!-- Card customizer drawer -->
+      <div id="customizer-modal" class="hidden">
+        <div class="modal-backdrop" id="customizer-backdrop"></div>
+        <div class="modal-panel">
+          <div class="modal-header">
+            <h2>🎨 自定义奇愿库洛牌</h2>
+            <button id="customizer-close" class="icon-close">✕</button>
+          </div>
+          <p class="modal-tip">可直接修改每张库洛牌的英文牌名、具象中文愿望、契约签语，或上传你自己的 AI 插画/牌背。</p>
+          <div class="custom-back-row">
+            <label class="upload-pill">
+              🃏 替换库洛牌背
+              <input type="file" id="upload-card-back" accept="image/*" hidden />
+            </label>
+            <button id="btn-reset-cards" class="hud-btn">恢复默认 10 张奇愿库洛牌</button>
+          </div>
+          <div id="customizer-list" class="customizer-list"></div>
+        </div>
+      </div>
+
+      <!-- Mini toast feedback -->
+      <div id="toast"></div>
+    </div>
+  </div>
+
+  <script src="./cards.js"></script>
+  <script src="./particles.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./hand-tracker.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

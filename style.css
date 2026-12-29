@@ -1,0 +1,1110 @@
+/* ==========================================================================
+   封印解除 · 2027 奇愿库洛牌 — 红金复古库洛牌 × 粉金隐藏小樱牌视觉系统
+   ========================================================================== */
+
+:root {
+  --bg-deep: #090612;
+  --gold-bright: #ffeab0;
+  --gold-main: #deb35a;
+  --gold-deep: #9c6e22;
+  --crimson-rich: #6e1524;
+  --crimson-dark: #380914;
+  --parchment-light: #fdf1d5;
+  --parchment-mid: #f2dfb7;
+  --sakura-pink: #ff8fb8;
+  --sakura-soft: #ffd6e8;
+  --pip-border: rgba(235, 190, 130, 0.36);
+  --card-w: clamp(162px, 15.8vw, 240px);
+  --card-h: calc(var(--card-w) * 1.62);
+  --serif-font: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --display-en: "Cinzel", "Times New Roman", "Didot", Georgia, serif;
+  --sans-font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #05030b;
+  color: var(--gold-bright);
+  font-family: var(--sans-font);
+}
+
+#viewport-shell {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #040208;
+}
+
+#stage-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 44%, #1d102c 0%, #0d081a 52%, #05030c 100%);
+  transition: width 0.35s ease, height 0.35s ease, box-shadow 0.35s ease;
+}
+
+/* Hide system cursor when custom wand cursor is active over stage (keeps modals clickable) */
+#stage-frame.wand-cursor-active {
+  cursor: none;
+}
+#stage-frame.wand-cursor-active #hud-zone,
+#stage-frame.wand-cursor-active #start-overlay,
+#stage-frame.wand-cursor-active #customizer-modal,
+#stage-frame.wand-cursor-active #quote-bar,
+#stage-frame.wand-cursor-active #hand-pip,
+#stage-frame.wand-cursor-active #tray {
+  cursor: default;
+}
+
+#viewport-shell.aspect-3-2 #stage-frame {
+  width: min(100vw, calc(100vh * 1.5));
+  height: min(100vh, calc(100vw / 1.5));
+  box-shadow: 0 0 80px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(222, 179, 90, 0.2);
+}
+
+#viewport-shell.aspect-9-16 #stage-frame {
+  width: min(100vw, calc(100vh * 0.5625));
+  height: min(100vh, calc(100vw / 0.5625));
+  box-shadow: 0 0 80px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 160, 198, 0.24);
+  --card-w: clamp(144px, 33%, 202px);
+}
+
+#bg-canvas,
+#fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#bg-canvas { z-index: 1; }
+#fx-canvas { z-index: 35; pointer-events: none; }
+
+/* 3D Clow Card Stage */
+#card-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  perspective: 1850px;
+  perspective-origin: 50% 46%;
+  overflow: visible;
+}
+
+.wish-card {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin-left: calc(var(--card-w) * -0.5);
+  margin-top: calc(var(--card-h) * -0.5);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  cursor: inherit;
+}
+
+.wish-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  border-radius: 11px;
+  transition: box-shadow 0.35s ease;
+}
+
+.wish-card.is-focused .wish-card-inner {
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.8),
+    0 0 28px rgba(240, 188, 102, 0.36),
+    0 0 3px rgba(255, 229, 160, 0.85);
+}
+
+.wish-card.is-revealed .wish-card-inner {
+  box-shadow:
+    0 32px 92px rgba(0, 0, 0, 0.88),
+    0 0 48px rgba(244, 196, 104, 0.45),
+    0 0 4px rgba(255, 236, 178, 0.95);
+}
+
+.wish-card.is-sakura.is-revealed .wish-card-inner {
+  box-shadow:
+    0 32px 96px rgba(0, 0, 0, 0.85),
+    0 0 60px rgba(255, 138, 186, 0.65),
+    0 0 18px rgba(255, 224, 162, 0.78);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  border: 1.6px solid rgba(232, 192, 108, 0.82);
+  background: var(--crimson-dark);
+}
+
+.card-back {
+  transform: rotateY(0deg) translateZ(1px);
+  background-color: #460b17;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+
+.card-back img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 4, 14, 0.44);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.wish-card:not(.is-focused):not(.is-revealed) .card-dim {
+  opacity: 0.44;
+}
+
+/* ==========================================================================
+   Authentic Clow Card Front Layout (Parchment Gold + Crimson Ornate Frame)
+   ========================================================================== */
+.card-front {
+  transform: rotateY(180deg) translateZ(1px);
+  background:
+    radial-gradient(circle at 50% 42%, #fff8e6 0%, #f5e2ba 58%, #e4c68c 100%);
+  padding: 4.5% 5% 4.2%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border: 2px solid #d4a042;
+}
+
+/* Inner crimson-gold ornamental double frame */
+.card-front::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.8px solid #8a1d2d;
+  border-radius: 7px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.card-front::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(182, 128, 38, 0.72);
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Hidden SSR Sakura Card Variant (Pink & Gold Holographic) */
+.wish-card.is-sakura .card-front {
+  background:
+    radial-gradient(circle at 50% 38%, #fff6fa 0%, #ffd8ea 54%, #f4a8ca 100%);
+  border: 2px solid #ffe08a;
+}
+
+.wish-card.is-sakura .card-front::before {
+  border-color: #d94c84;
+}
+
+.wish-card.is-sakura .card-front::after {
+  border-color: rgba(255, 224, 138, 0.9);
+}
+
+.front-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  z-index: 4;
+  pointer-events: none;
+}
+.front-corner.tl { top: 8px; left: 8px; border-top: 2px solid #c9912e; border-left: 2px solid #c9912e; border-top-left-radius: 3px; }
+.front-corner.tr { top: 8px; right: 8px; border-top: 2px solid #c9912e; border-right: 2px solid #c9912e; border-top-right-radius: 3px; }
+.front-corner.bl { bottom: 8px; left: 8px; border-bottom: 2px solid #c9912e; border-left: 2px solid #c9912e; border-bottom-left-radius: 3px; }
+.front-corner.br { bottom: 8px; right: 8px; border-bottom: 2px solid #c9912e; border-right: 2px solid #c9912e; border-bottom-right-radius: 3px; }
+
+.wish-card.is-sakura .front-corner {
+  border-color: #d94c84;
+}
+
+/* Shimmer sweep on reveal */
+.front-sheen {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgba(255, 244, 198, 0.12) 45%,
+    rgba(255, 255, 255, 0.56) 50%,
+    rgba(255, 214, 232, 0.2) 55%,
+    transparent 66%
+  );
+  transform: translateX(-115%);
+  pointer-events: none;
+  z-index: 7;
+}
+
+.wish-card.is-revealed .front-sheen {
+  animation: cardSheen 2.1s ease-in-out 0.2s 1;
+}
+
+.wish-card.is-sakura.is-revealed .front-sheen {
+  animation: cardSheen 2.4s ease-in-out 0.15s infinite;
+}
+
+@keyframes cardSheen {
+  0% { transform: translateX(-115%); }
+  100% { transform: translateX(115%); }
+}
+
+/* Top Clow Card plaque: Classical English Title + Emblem */
+.front-header {
+  position: relative;
+  z-index: 4;
+  width: 89%;
+  text-align: center;
+  padding: 4px 6px 3px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(124, 24, 42, 0.94) 0%, rgba(86, 14, 28, 0.98) 100%);
+  border: 1.2px solid #e4b85e;
+  box-shadow: 0 2px 6px rgba(60, 12, 20, 0.35), inset 0 1px 0 rgba(255, 234, 178, 0.45);
+}
+
+.wish-card.is-sakura .front-header {
+  background: linear-gradient(135deg, #e85d96 0%, #c83d78 52%, #e85d96 100%);
+  border-color: #ffe8a3;
+}
+
+.front-en {
+  font-family: var(--display-en);
+  font-size: clamp(10.5px, 1.02vw, 14.5px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ffefc4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  line-height: 1.15;
+}
+
+.front-sub-badge {
+  margin-top: 1px;
+  font-size: clamp(7.5px, 0.56vw, 9px);
+  letter-spacing: 0.18em;
+  color: rgba(255, 224, 152, 0.85);
+}
+
+.wish-card.is-sakura .front-sub-badge {
+  color: #fff6c8;
+  font-weight: 700;
+}
+
+/* Center Illustration Arched Window */
+.front-art-wrap {
+  position: relative;
+  z-index: 4;
+  width: 89%;
+  flex: 1;
+  margin: 6px 0 6px;
+  border-radius: 42% 42% 6px 6px / 15% 15% 6px 6px;
+  overflow: hidden;
+  border: 1.8px solid #8a1d2d;
+  box-shadow:
+    inset 0 0 18px rgba(40, 10, 18, 0.45),
+    0 4px 14px rgba(60, 24, 12, 0.3);
+  background: #170e24;
+}
+
+.wish-card.is-sakura .front-art-wrap {
+  border-color: #e0568f;
+  box-shadow:
+    inset 0 0 22px rgba(180, 48, 104, 0.35),
+    0 4px 16px rgba(217, 76, 132, 0.36);
+}
+
+.front-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Bottom Clow Card Plaque: Punchy Concrete Chinese Wish */
+.front-footer {
+  position: relative;
+  z-index: 4;
+  width: 89%;
+  text-align: center;
+  padding: 5px 6px 4px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(114, 21, 38, 0.96) 0%, rgba(74, 12, 24, 0.99) 100%);
+  border: 1.2px solid #e4b85e;
+  box-shadow: 0 2px 8px rgba(56, 10, 18, 0.4), inset 0 1px 0 rgba(255, 234, 178, 0.4);
+}
+
+.wish-card.is-sakura .front-footer {
+  background: linear-gradient(135deg, #de4d8a 0%, #b82f69 52%, #e66098 100%);
+  border-color: #ffeaad;
+}
+
+.front-wish {
+  font-family: var(--serif-font);
+  font-size: clamp(13.5px, 1.38vw, 20px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #fff9de 0%, #f7d582 58%, #d79e3e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(24, 4, 8, 0.85));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.wish-card.is-sakura .front-wish {
+  background: linear-gradient(180deg, #ffffff 0%, #fff0b8 65%, #ffd278 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.front-footnote {
+  margin-top: 2px;
+  font-family: var(--display-en);
+  font-size: clamp(7px, 0.52vw, 8.5px);
+  letter-spacing: 0.2em;
+  color: rgba(255, 224, 158, 0.72);
+}
+
+#viewport-shell.aspect-9-16 .front-en { font-size: 11px; }
+#viewport-shell.aspect-9-16 .front-wish { font-size: 14.5px; }
+
+/* ==========================================================================
+   Magic Covenant Quote Bar (appears gracefully beneath revealed card)
+   ========================================================================== */
+#quote-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(86vw, 640px);
+  padding: 9px 14px 9px 12px;
+  border-radius: 999px;
+  background: rgba(24, 10, 32, 0.84);
+  border: 1.2px solid rgba(240, 194, 108, 0.62);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72), 0 0 22px rgba(244, 168, 198, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#quote-bar.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+#quote-bar.sakura-style {
+  background: rgba(58, 14, 42, 0.88);
+  border-color: rgba(255, 174, 210, 0.88);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.72), 0 0 28px rgba(255, 134, 186, 0.45);
+}
+
+#quote-tag {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #2b0a12;
+  background: linear-gradient(135deg, #ffe79e 0%, #e4aa48 100%);
+}
+
+#quote-bar.sakura-style #quote-tag {
+  background: linear-gradient(135deg, #ffd6e9 0%, #ff82b8 100%);
+  color: #4a0a28;
+}
+
+#quote-text {
+  font-family: var(--serif-font);
+  font-size: 13.5px;
+  color: #fff2d2;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.quote-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.quote-save-btn,
+.quote-share-btn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 212, 132, 0.55);
+  background: rgba(235, 185, 92, 0.18);
+  color: #ffe8a8;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.quote-share-btn {
+  border-color: rgba(255, 178, 214, 0.65);
+  background: rgba(226, 72, 136, 0.28);
+  color: #fff2f8;
+}
+
+.quote-save-btn:hover {
+  background: rgba(245, 200, 110, 0.35);
+  color: #fff;
+}
+
+.quote-share-btn:hover {
+  background: rgba(236, 86, 148, 0.5);
+  color: #fff;
+}
+
+body.clean-mode .quote-actions {
+  display: none;
+}
+
+/* Bottom-left Collected Card Tray */
+#tray {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 25;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+  max-width: 44vw;
+  flex-wrap: nowrap;
+}
+
+.tray-card {
+  width: clamp(46px, 4.2vw, 66px);
+  height: calc(clamp(46px, 4.2vw, 66px) * 1.62);
+  border-radius: 6px;
+  border: 1.3px solid rgba(235, 194, 108, 0.85);
+  background: linear-gradient(180deg, #f8e6be 0%, #dfc084 100%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), 0 0 12px rgba(240, 192, 102, 0.24);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px;
+  cursor: pointer;
+  transform-origin: bottom center;
+  animation: trayPop 0.45s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tray-card.is-sakura {
+  background: linear-gradient(180deg, #ffe2f0 0%, #f5a6ca 100%);
+  border-color: #ffe49e;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 134, 188, 0.55);
+}
+
+.tray-card:hover {
+  transform: translateY(-6px) scale(1.08);
+}
+
+.tray-card-img {
+  width: 92%;
+  flex: 1;
+  border-radius: 38% 38% 3px 3px / 14% 14% 3px 3px;
+  overflow: hidden;
+  border: 1px solid #8a1d2d;
+}
+
+.tray-card.is-sakura .tray-card-img {
+  border-color: #d94c84;
+}
+
+.tray-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tray-card-title {
+  margin-top: 2px;
+  width: 96%;
+  text-align: center;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: #6c1423;
+  font-family: var(--serif-font);
+  font-size: 7.5px;
+  font-weight: 700;
+  color: #ffe7a4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tray-card.is-sakura .tray-card-title {
+  background: #cf3d7a;
+  color: #fff8de;
+}
+
+@keyframes trayPop {
+  0% { opacity: 0; transform: scale(1.45) translateY(-28px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.flying-card {
+  position: absolute;
+  z-index: 45;
+  pointer-events: none;
+  border-radius: 10px;
+  overflow: hidden;
+  will-change: transform, opacity;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.78), 0 0 34px rgba(255, 186, 138, 0.6);
+}
+
+/* Bottom-right 21-point Hand Skeleton PIP */
+#hand-pip {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: clamp(156px, 16vw, 232px);
+  height: clamp(98px, 10vw, 144px);
+  z-index: 26;
+  border-radius: 12px;
+  background: rgba(14, 8, 26, 0.58);
+  border: 1.2px solid var(--pip-border);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.58),
+    inset 0 0 24px rgba(64, 24, 58, 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+#hand-pip.state-open {
+  border-color: rgba(255, 168, 206, 0.85);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 20px rgba(255, 136, 188, 0.35);
+}
+
+#hand-pip.state-fist {
+  border-color: rgba(246, 204, 114, 0.78);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(246, 204, 114, 0.3);
+}
+
+#hand-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#gesture-badge {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  right: 34px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 226, 208, 0.84);
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.25s ease;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+#hand-pip:hover #gesture-badge,
+#hand-pip.show-badge #gesture-badge {
+  opacity: 1;
+}
+
+.pip-toggle {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(240, 198, 148, 0.32);
+  background: rgba(22, 10, 32, 0.72);
+  color: rgba(255, 232, 210, 0.84);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.22s ease, background 0.2s ease;
+}
+
+#hand-pip:hover .pip-toggle,
+.pip-toggle.on {
+  opacity: 0.92;
+}
+
+.pip-toggle.on {
+  border-color: rgba(255, 174, 210, 0.85);
+  background: rgba(220, 86, 142, 0.32);
+  color: #fff;
+}
+
+body.clean-mode .pip-toggle {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Auto-hiding top-right HUD dock */
+#hud-zone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 13px 16px 26px 40px;
+  z-index: 50;
+}
+
+#hud-dock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  opacity: 0.48;
+  transform: translateY(-2px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+#hud-zone:hover #hud-dock {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+body.clean-mode #hud-zone,
+body.clean-mode #gesture-guide {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 190, 112, 0.36);
+  background: rgba(22, 10, 34, 0.76);
+  color: #fae3b2;
+  font-size: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+}
+
+.hud-btn:hover {
+  background: rgba(54, 18, 46, 0.92);
+  border-color: rgba(255, 182, 214, 0.82);
+  color: #fff8e4;
+}
+
+.hud-btn.active {
+  background: linear-gradient(135deg, rgba(214, 72, 128, 0.38), rgba(188, 128, 42, 0.42));
+  border-color: rgba(255, 212, 152, 0.95);
+  color: #fff9e6;
+  box-shadow: 0 0 14px rgba(255, 140, 188, 0.3);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8a738f;
+  display: inline-block;
+}
+
+.dot.on {
+  background: #4ef09c;
+  box-shadow: 0 0 8px #4ef09c;
+}
+
+/* Subtle bottom whisper guide */
+#gesture-guide {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(20, 9, 30, 0.56);
+  border: 1px solid rgba(238, 192, 118, 0.24);
+  color: rgba(255, 228, 192, 0.78);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  white-space: nowrap;
+}
+
+#gesture-guide.visible { opacity: 1; }
+#gesture-guide .sep { opacity: 0.4; }
+
+/* Entrance Modal */
+#start-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 4, 18, 0.58);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#start-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.start-card {
+  width: min(92vw, 456px);
+  padding: 32px 30px 26px;
+  border-radius: 18px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 138, 186, 0.2), transparent 58%),
+    radial-gradient(circle at 50% 100%, rgba(226, 174, 82, 0.14), transparent 52%),
+    rgba(22, 10, 32, 0.94);
+  border: 1.5px solid rgba(238, 192, 114, 0.62);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 46px rgba(255, 128, 178, 0.18);
+}
+
+.start-emblem {
+  font-family: var(--display-en);
+  font-size: 12.5px;
+  letter-spacing: 0.2em;
+  color: #ffc2dc;
+  margin-bottom: 10px;
+}
+
+.start-card h1 {
+  font-family: var(--serif-font);
+  font-size: 27px;
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #fff8de 0%, #f5ce7a 58%, #d6973c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 10px;
+}
+
+.start-sub {
+  font-size: 13.5px;
+  color: rgba(255, 224, 214, 0.84);
+  margin-bottom: 24px;
+  letter-spacing: 0.04em;
+}
+
+.start-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.primary-btn {
+  padding: 13px 20px;
+  border-radius: 11px;
+  border: 1px solid #ffebb0;
+  background: linear-gradient(135deg, #df5087 0%, #b5244e 52%, #d89b3c 100%);
+  color: #fffaf0;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(218, 72, 126, 0.42);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.primary-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.secondary-btn {
+  padding: 12px 20px;
+  border-radius: 11px;
+  border: 1px solid rgba(242, 198, 118, 0.6);
+  background: rgba(230, 178, 92, 0.14);
+  color: #ffe7a8;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.secondary-btn:hover {
+  background: rgba(230, 178, 92, 0.26);
+  border-color: rgba(255, 224, 152, 0.92);
+}
+
+.ghost-btn {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 196, 222, 0.26);
+  background: transparent;
+  color: rgba(245, 218, 232, 0.82);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.start-note {
+  margin-top: 18px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: rgba(226, 198, 218, 0.62);
+}
+
+/* Customizer Modal */
+#customizer-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#customizer-modal.hidden { display: none; }
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 2, 12, 0.74);
+  backdrop-filter: blur(6px);
+}
+
+.modal-panel {
+  position: relative;
+  z-index: 2;
+  width: min(94vw, 760px);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: #140a20;
+  border: 1.2px solid rgba(238, 194, 114, 0.55);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.modal-header h2 {
+  font-family: var(--serif-font);
+  font-size: 19px;
+  color: #ffe6a8;
+}
+
+.icon-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+}
+
+.modal-tip {
+  font-size: 12.5px;
+  color: rgba(240, 214, 224, 0.76);
+  margin-bottom: 14px;
+}
+
+.custom-back-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.upload-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(226, 98, 148, 0.2);
+  border: 1px solid rgba(255, 178, 212, 0.58);
+  color: #ffe6f2;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.upload-pill:hover {
+  background: rgba(226, 98, 148, 0.34);
+}
+
+.customizer-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-right: 4px;
+}
+
+.custom-row {
+  display: grid;
+  grid-template-columns: 48px 132px 146px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(235, 190, 112, 0.2);
+}
+
+.custom-thumb {
+  width: 48px;
+  height: 64px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid rgba(238, 194, 114, 0.55);
+}
+
+.custom-input {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(235, 190, 112, 0.28);
+  background: rgba(10, 4, 18, 0.85);
+  color: #fff3d4;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.custom-input:focus {
+  border-color: #ff9dc5;
+}
+
+/* Toast */
+#toast {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 80;
+  max-width: min(88vw, 580px);
+  text-align: center;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(26, 10, 34, 0.92);
+  border: 1px solid rgba(244, 196, 112, 0.62);
+  color: #ffebc0;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.68);
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 780px) {
+  :root {
+    --card-w: clamp(142px, 42vw, 198px);
+  }
+  #gesture-guide { display: none; }
+  .custom-row { grid-template-columns: 44px 1fr 1fr; }
+  #hud-zone { padding: 10px 10px 16px 10px; }
+  #hud-dock { gap: 5px; opacity: 0.78; }
+  .hud-btn { padding: 5px 8px; font-size: 11px; }
+  #quote-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+    padding: 8px 12px;
+    bottom: 14px;
+    max-width: 92vw;
+    gap: 6px 8px;
+  }
+  #quote-text { font-size: 12px; text-align: center; }
+  #hand-pip:not(.camera-live) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #hand-pip.camera-live {
+    width: 122px;
+    height: 78px;
+    right: 10px;
+    bottom: 84px;
+  }
+  #tray {
+    left: 10px;
+    bottom: 84px;
+    max-width: 60vw;
+    gap: 5px;
+  }
+  .tray-card {
+    width: 40px;
+    height: 65px;
+  }
+  .front-en { font-size: 10.5px; }
+  .front-wish { font-size: 14.5px; }
+}
