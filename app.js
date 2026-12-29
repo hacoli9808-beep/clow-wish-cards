@@ -661,7 +661,8 @@
     els.gestureGuide.classList.remove('visible');
 
     audio.ensureContext();
-    showToast('🪄 封印之杖自动演示已开启（纯魔法音效 · 需要配乐可按 M 开启《Catch You Catch Me》）', 2800);
+    audio.setBgm(true).then((ok) => updateBgmButtonUI(ok));
+    showToast('🪄 封印之杖自动演示已开启 · 按 M 可开关《Catch You Catch Me》', 2800);
 
     const schedule = (ms, fn) => {
       const id = setTimeout(() => {
@@ -756,6 +757,7 @@
     els.startCameraBtn.addEventListener('click', async () => {
       dismissStartOverlay();
       audio.ensureContext();
+      audio.setBgm(true).then((ok) => updateBgmButtonUI(ok));
       await toggleCamera(true);
     });
 
@@ -768,6 +770,7 @@
     els.startMouseBtn.addEventListener('click', () => {
       dismissStartOverlay();
       audio.ensureContext();
+      audio.setBgm(true).then((ok) => updateBgmButtonUI(ok));
       triggerShuffleSequence(true, 820);
       showToast('🪄 挥动封印之杖点击库洛牌触发敲击音效与解封特效 · 按 M 可开关主题曲', 3400);
     });

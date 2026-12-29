@@ -73,7 +73,7 @@
       this.bgmEnabled = false;
       this.audioEl = new Audio();
       this.audioEl.loop = true;
-      this.audioEl.volume = 0.36;
+      this.audioEl.volume = 0.28;
       this.customObjectUrl = null;
     }
 
